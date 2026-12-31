@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=69", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sipp-post-quantum-core"
+version = "0.1.0"
+description = "Research prototype for SIPP post-quantum cryptography adapters"
+requires-python = ">=3.10"
+dependencies = ["liboqs-python==0.17.0"]
+
+[project.optional-dependencies]
+test = ["pytest>=8,<10"]
+
+[tool.setuptools.packages.find]
+where = ["core"]
