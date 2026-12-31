@@ -1,3 +1,5 @@
-"""SIPP key lifecycle orchestration."""
-from .manager import KeyManager, KeyVault, ManagedPublicKey
-__all__ = ["KeyManager", "KeyVault", "ManagedPublicKey"]
+"""Key-management contracts and orchestration."""
+from key_manager.backend import KeyBackend, ManagedPublicKey
+from key_manager.manager import KeyManager
+
+__all__ = ["KeyBackend", "KeyManager", "ManagedPublicKey"]
