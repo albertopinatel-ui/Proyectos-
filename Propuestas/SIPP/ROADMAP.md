@@ -6,12 +6,12 @@
 - [ ] Aprobar decisiones tecnológicas y modelo de amenazas.
 
 ## Fase 2 — Fundamentos
-- [ ] Definir interfaces criptográficas y contratos de API.
-- [ ] Seleccionar bibliotecas mantenidas y documentar versiones.
-- [ ] Definir modelo de identidad, autorización y auditoría.
+- [x] Definir interfaces criptográficas y contratos iniciales de API.
+- [x] Seleccionar la biblioteca criptográfica inicial y documentar su versión.
+- [ ] Completar el modelo de identidad, autorización y auditoría.
 
 ## Fase 3 — Servicios
-- [ ] Prototipo del motor criptográfico con algoritmos estandarizados.
+- [x] Prototipo inicial del motor criptográfico con algoritmos estandarizados.
 - [ ] Integración con KMS/HSM.
 - [ ] Servicios de identidad, comunicaciones y protección de datos.
 
@@ -21,8 +21,13 @@
 - [ ] Copias de seguridad y recuperación.
 
 ## Fase 5 — Validación
-- [ ] Pruebas unitarias, integración e interoperabilidad.
+- [ ] Completar pruebas unitarias, integración e interoperabilidad.
 - [ ] Análisis de dependencias y seguridad.
 - [ ] Revisión independiente y resolución de hallazgos.
 
-Las casillas indican trabajo pendiente; no representan capacidades ya implementadas.
+## Evidencia inicial
+- GitHub Actions ejecutó correctamente la suite inicial: 11 pruebas aprobadas.
+- La ejecución detectó una advertencia de colección de pytest en la clase auxiliar del vault de pruebas; se corrigió el nombre y se ampliaron los casos de autorización y ciclo de vida de claves.
+- La nueva ejecución debe confirmar el resultado de estas modificaciones.
+
+Las casillas indican trabajo pendiente; no representan capacidades ya implementadas ni aprobación para producción.
