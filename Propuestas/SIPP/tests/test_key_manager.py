@@ -1,61 +1,70 @@
-"""Key-manager tests use a test-only in-memory vault; never use this vault in production."""
-
+"""Key-manager contract tests with a test-only fake backend."""
 import pytest
 
-oqs = pytest.importorskip("oqs", reason="liboqs-python is not installed")
-from crypto_engine import PostQuantumProvider
 from key_manager import KeyManager
+from key_manager.backend import ManagedPublicKey
 
 
-class InMemoryTestVault:
+class FakeBackend:
     def __init__(self):
-        self._items = {}
-    def put(self, key_id, secret):
-        self._items[key_id] = bytes(secret)
-    def get(self, key_id):
-        return self._items[key_id]
-    def delete(self, key_id):
-        del self._items[key_id]
+        self.keys = {}
+        self.counter = 0
+
+    def _create(self, purpose, algorithm):
+        self.counter += 1
+        key_id = f"test-key-{self.counter}"
+        self.keys[key_id] = purpose
+        return ManagedPublicKey(key_id, purpose, algorithm, f"public-{key_id}".encode())
+
+    def create_kem_key(self, algorithm):
+        return self._create("kem", algorithm)
+
+    def create_signing_key(self, algorithm):
+        return self._create("signing", algorithm)
+
+    def decapsulate(self, key_id, ciphertext):
+        if self.keys.get(key_id) != "kem":
+            raise KeyError(key_id)
+        return b"test-shared-secret"
+
+    def sign(self, key_id, message):
+        if self.keys.get(key_id) != "signing":
+            raise KeyError(key_id)
+        return b"test-signature"
+
+    def delete_key(self, key_id):
+        del self.keys[key_id]
 
 
-@pytest.fixture(scope="module")
-def key_manager_components():
-    if "ML-KEM-768" not in oqs.get_enabled_kem_mechanisms():
-        pytest.skip("ML-KEM-768 is not enabled")
-    if "ML-DSA-65" not in oqs.get_enabled_sig_mechanisms():
-        pytest.skip("ML-DSA-65 is not enabled")
-    provider = PostQuantumProvider(oqs_module=oqs)
-    vault = InMemoryTestVault()
-    return KeyManager(provider, vault), provider, vault
+@pytest.fixture
+def manager():
+    backend = FakeBackend()
+    return KeyManager(backend), backend
 
 
-def test_managed_kem_key_can_decapsulate(key_manager_components):
-    manager, provider, _ = key_manager_components
-    recipient = manager.create_kem_key()
-    encapsulated = provider.encapsulate(recipient.public_key)
-    recovered = manager.decapsulate(recipient.key_id, encapsulated.ciphertext)
-    assert recovered == encapsulated.shared_secret
+def test_key_manager_returns_public_metadata_only(manager):
+    key_manager, _ = manager
+    key = key_manager.create_signing_key("TEST-SIG")
+    assert key.purpose == "signing"
+    assert key.public_key
+    assert not hasattr(key, "private_key")
 
 
-def test_managed_signing_key_signs(key_manager_components):
-    manager, provider, _ = key_manager_components
-    key = manager.create_signing_key()
-    message = b"SIPP key-manager test"
-    signature = manager.sign(key.key_id, message)
-    assert provider.verify(message, signature, key.public_key)
+def test_signing_is_delegated_to_backend(manager):
+    key_manager, _ = manager
+    key = key_manager.create_signing_key("TEST-SIG")
+    assert key_manager.sign(key.key_id, b"message") == b"test-signature"
 
 
-def test_delete_removes_key_from_vault(key_manager_components):
-    manager, _, vault = key_manager_components
-    key = manager.create_signing_key()
-    manager.delete_key(key.key_id)
+def test_decapsulation_is_delegated_to_backend(manager):
+    key_manager, _ = manager
+    key = key_manager.create_kem_key("TEST-KEM")
+    assert key_manager.decapsulate(key.key_id, b"ciphertext") == b"test-shared-secret"
+
+
+def test_deleted_key_cannot_be_used(manager):
+    key_manager, _ = manager
+    key = key_manager.create_signing_key("TEST-SIG")
+    key_manager.delete_key(key.key_id)
     with pytest.raises(KeyError):
-        vault.get(key.key_id)
-
-
-def test_deleted_key_cannot_be_used_for_signing(key_manager_components):
-    manager, _, _ = key_manager_components
-    key = manager.create_signing_key()
-    manager.delete_key(key.key_id)
-    with pytest.raises(KeyError):
-        manager.sign(key.key_id, b"message")
+        key_manager.sign(key.key_id, b"message")
