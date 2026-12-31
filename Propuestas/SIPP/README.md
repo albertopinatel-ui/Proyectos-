@@ -22,9 +22,11 @@ La primera etapa contempla siete áreas:
 - No afirmar seguridad absoluta ni aptitud para producción sin evaluación independiente.
 
 ## Estado
-Diseño inicial. No contiene todavía una implementación criptográfica operativa.
+Prototipo de investigación en desarrollo. Hay adaptadores criptográficos y gestión de claves en fase inicial, además de un primer módulo de identidad y autorización por roles. Los componentes aún requieren ejecución de pruebas, integración con proveedores de identidad y KMS/HSM, revisión independiente y validación antes de cualquier uso real.
 
 ## Documentación
 - [Arquitectura](ARCHITECTURE.md)
 - [Requisitos de seguridad](SECURITY.md)
 - [Hoja de ruta](ROADMAP.md)
+- [Módulos](modules/README.md)
+- [Identidad y autorización](modules/authentication/README.md)
