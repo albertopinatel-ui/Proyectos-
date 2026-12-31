@@ -1,18 +1,31 @@
 # SIPP Key Manager
 
-Coordinates key lifecycle operations while keeping private-key material behind a KeyVault interface.
+The key manager depends on the provider-neutral `KeyBackend` contract.
+Application services receive opaque key identifiers and public-key metadata;
+private-key bytes are not returned by the manager API.
 
-## Implemented orchestration
-- Generate ML-KEM key pairs and store private keys through the vault interface.
-- Generate ML-DSA key pairs and store private keys through the vault interface.
-- Return public-key metadata and opaque key identifiers.
-- Retrieve private material only transiently for decapsulation or signing.
-- Request key deletion through the vault contract.
+## Backend contract
 
-## Vault integration requirement
-No production vault backend is included. Before handling real secrets, integrate an approved KMS/HSM or equivalent service with authentication, authorization, audit trails, backup/recovery, rotation, and deletion semantics. The vault must enforce purpose separation and least privilege. Do not implement a file-based or database-backed plaintext fallback.
+`key_manager/backend.py` defines operations for key creation, signing,
+decapsulation, and deletion. A production adapter must map opaque IDs to
+non-exportable key objects in a selected KMS/HSM and perform operations inside
+that boundary.
 
-## Limitations
-- This prototype does not provide authorization, tenant isolation, rotation scheduling, certificate management, or durable metadata storage.
-- Deletion semantics depend on the vault implementation and may not guarantee physical erasure of all backups.
-- Do not use with real or sensitive data; the underlying liboqs integration is for prototyping and evaluation.
+## Prototype adapter
+
+`LibOQSExportableBackend` preserves research functionality. It uses liboqs
+and a supplied vault, but private key bytes pass through the SIPP process.
+It is development-only and is not a KMS/HSM integration. Never use it with
+real or sensitive data.
+
+## Production adapter requirements
+
+A real adapter must document and enforce non-exportable keys, supported
+algorithm mapping, least-privilege service identity, audit trails, tenant and
+purpose isolation, rotation, versioning, revocation, recovery, deletion
+semantics, availability, and compliance evidence.
+
+No provider credentials, endpoint, SDK, or production backend are configured.
+Compatibility with ML-KEM and ML-DSA must be verified for the chosen provider.
+The abstract contract alone does not close AUD-001 or make SIPP production
+ready.
