@@ -1,7 +1,7 @@
 """Integration tests for the liboqs-backed adapter."""
 import pytest
 oqs = pytest.importorskip("oqs", reason="liboqs-python is not installed")
-from sipp.crypto_engine import PostQuantumProvider
+from crypto_engine import PostQuantumProvider
 
 @pytest.fixture(scope="module")
 def provider():
