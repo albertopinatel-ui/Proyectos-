@@ -68,3 +68,77 @@ def test_deleted_key_cannot_be_used(manager):
     key_manager.delete_key(key.key_id)
     with pytest.raises(KeyError):
         key_manager.sign(key.key_id, b"message")
+
+
+def test_liboqs_adapter_keeps_private_bytes_in_vault_only():
+    from crypto_engine.provider import KeyPair
+    from key_manager.liboqs_backend import LibOQSExportableBackend
+
+    class ProviderStub:
+        kem_algorithm = "TEST-KEM"
+        signature_algorithm = "TEST-SIG"
+
+        def generate_kem_keypair(self):
+            return KeyPair(b"kem-public", b"kem-private")
+
+        def generate_signature_keypair(self):
+            return KeyPair(b"sig-public", b"sig-private")
+
+        def decapsulate(self, ciphertext, private_key):
+            assert private_key == b"kem-private"
+            return b"shared"
+
+        def sign(self, message, private_key):
+            assert private_key == b"sig-private"
+            return b"signed"
+
+    class VaultStub:
+        def __init__(self):
+            self.values = {}
+
+        def put(self, key_id, value):
+            self.values[key_id] = value
+
+        def get(self, key_id):
+            return self.values[key_id]
+
+        def delete(self, key_id):
+            del self.values[key_id]
+
+    vault = VaultStub()
+    backend = LibOQSExportableBackend(ProviderStub(), vault)
+
+    kem = backend.create_kem_key("TEST-KEM")
+    signing = backend.create_signing_key("TEST-SIG")
+
+    assert kem.public_key == b"kem-public"
+    assert signing.public_key == b"sig-public"
+    assert kem.key_id in vault.values
+    assert signing.key_id in vault.values
+    assert not hasattr(kem, "private_key")
+    assert not hasattr(signing, "private_key")
+    assert backend.decapsulate(kem.key_id, b"ciphertext") == b"shared"
+    assert backend.sign(signing.key_id, b"message") == b"signed"
+
+    backend.delete_key(kem.key_id)
+    with pytest.raises(KeyError):
+        backend.decapsulate(kem.key_id, b"ciphertext")
+
+
+def test_liboqs_adapter_rejects_algorithm_mismatch():
+    from crypto_engine.provider import KeyPair
+    from key_manager.liboqs_backend import LibOQSExportableBackend
+
+    class ProviderStub:
+        kem_algorithm = "TEST-KEM"
+        signature_algorithm = "TEST-SIG"
+
+    class VaultStub:
+        def put(self, key_id, value):
+            raise AssertionError("vault must not be touched for invalid algorithm")
+
+    backend = LibOQSExportableBackend(ProviderStub(), VaultStub())
+    with pytest.raises(ValueError):
+        backend.create_kem_key("OTHER-KEM")
+    with pytest.raises(ValueError):
+        backend.create_signing_key("OTHER-SIG")
